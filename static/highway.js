@@ -680,7 +680,11 @@ function createHighway() {
             try {
                 const W = hwState.canvas.width;
                 const H = hwState.canvas.height;
-                hwState.ctx.fillStyle = BG;
+                // An equipped theme may set its own background (theme-core.js
+                // surfaces.highway, e.g. true black for OLED); else the default.
+                const theme = window.feedBack && window.feedBack.theme;
+                hwState.ctx.fillStyle = (theme && typeof theme.highwayBackground === 'function'
+                    && theme.highwayBackground()) || BG;
                 hwState.ctx.fillRect(0, 0, W, H);
 
                 const anchor = getAnchorAt(hwState.currentTime);

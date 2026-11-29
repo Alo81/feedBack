@@ -32,7 +32,8 @@ test('two keystone roles the palette lacked are added as defaults', () => {
 
 test('window.feedBack.theme read API is exposed (get/capabilities/prefersReducedMotion)', () => {
     assert.match(TC, /window\.feedBack = window\.feedBack \|\| \{\};/);
-    assert.match(TC, /window\.feedBack\.theme = \{ get, capabilities, prefersReducedMotion \};/);
+    assert.match(TC, /window\.feedBack\.theme = \{\s*get, capabilities, prefersReducedMotion,/);
+    assert.match(TC, /highwayBackground: \(\) => _highwayBg,/);
     assert.match(TC, /function get\(\)/);
     assert.match(TC, /function capabilities\(\)/);
     assert.match(TC, /function prefersReducedMotion\(\)/);
@@ -54,4 +55,19 @@ test('apply() tracks theme id + declared capabilities and emits theme:changed', 
 
 test('the apply side stays on window.v3Theme (read surface is additive)', () => {
     assert.match(TC, /window\.v3Theme = \{/);
+});
+
+test('theme surfaces accept only #rrggbb hex and are cleared on unequip', () => {
+    // payload.surfaces reaches backgrounds no fb-* class covers (player,
+    // highway, scrollbars, theme-color). Values are injected into CSS, so each
+    // must pass hexToRgb first; unequip must drop the highway override.
+    assert.match(TC, /const SURFACES = \['player', 'highway', 'scroll', 'scrollHover', 'chrome'\];/);
+    assert.match(TC, /if \(hexToRgb\(raw\[key\]\)\) out\[key\]/);
+    assert.match(TC, /_themeId = null; _themeCaps = null; _highwayBg = null;/);
+    assert.match(TC, /setMetaThemeColor\(null\);/);
+});
+
+test('the 2D highway reads the theme background each frame with a fallback', () => {
+    const HW = fs.readFileSync(path.join(__dirname, '..', '..', 'static', 'highway.js'), 'utf8');
+    assert.match(HW, /theme\.highwayBackground\(\)\) \|\| BG;/);
 });

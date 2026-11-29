@@ -1675,9 +1675,13 @@ class MetadataDB:
             "spent": spent,
         }
 
-    def buy_shop_item(self, item: dict) -> tuple:
+    def buy_shop_item(self, item: dict, force: bool = False) -> tuple:
         """Atomic purchase: balance check + spend + ownership in one
-        transaction. Returns ("ok"|"owned"|"insufficient", wallet)."""
+        transaction. Returns ("ok"|"owned"|"insufficient", wallet).
+
+        ``force`` unlocks the item without spending anything, whatever the
+        balance: the user's own override for items they have not earned yet.
+        It is recorded with cost_paid 0, so the wallet is untouched."""
         with self._lock:
             owned = self.conn.execute(
                 "SELECT 1 FROM shop_owned WHERE item_id = ?", (item["id"],)
@@ -1688,7 +1692,7 @@ class MetadataDB:
                 xp_row = self.conn.execute("SELECT xp FROM xp_profile WHERE id = 1").fetchone()
                 spent_row = self.conn.execute("SELECT spent FROM wallet WHERE id = 1").fetchone()
                 balance = max(0, int(xp_row[0] if xp_row else 0) - int(spent_row[0] if spent_row else 0))
-                cost = int(item.get("cost") or 0)
+                cost = 0 if force else int(item.get("cost") or 0)
                 if cost < 0:
                     status = "invalid"
                 elif balance < cost:

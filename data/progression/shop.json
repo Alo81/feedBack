@@ -76,6 +76,38 @@
       }
     },
     {
+      "id": "theme.oled-night",
+      "slot": "theme",
+      "name": "OLED Night",
+      "description": "True black for OLED screens, lit by vivid blue, red and gold.",
+      "cost": 750,
+      "payload": {
+        "colors": {
+          "bg": "#000000",
+          "sidebar": "#000000",
+          "card": "#0c0c10",
+          "cardMuted": "#000000",
+          "primary": "#3b82f6",
+          "primaryHi": "#60a5fa",
+          "accent": "#f43f5e",
+          "text": "#e6e8ee",
+          "textDim": "#8a8f9c",
+          "border": "#1e2129",
+          "good": "#22c55e",
+          "mid": "#facc15",
+          "low": "#f43f5e",
+          "gold": "#fbbf24"
+        },
+        "surfaces": {
+          "player": "#000000",
+          "highway": "#000000",
+          "scroll": "#262a33",
+          "scrollHover": "#3a3f4b",
+          "chrome": "#000000"
+        }
+      }
+    },
+    {
       "id": "frame.gold-record",
       "slot": "avatar_frame",
       "name": "Gold Record",

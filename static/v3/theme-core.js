@@ -41,6 +41,49 @@
     let _frameStyle = '';   // equipped avatar-frame CSS fragment ('' = none)
     let _themeId = null;    // equipped theme id (null = default look)
     let _themeCaps = null;  // equipped theme's declared device capabilities, or null
+    let _highwayBg = null;  // equipped theme's 2D highway background ('#rrggbb'), or null
+
+    // Optional `payload.surfaces`: backgrounds hardcoded in v3.css / the
+    // highway that carry no fb-* class, so the palette loop cannot reach them.
+    // Each is a '#rrggbb' hex; anything else is ignored (never injected).
+    //   player       #player backdrop behind the highway (v3.css: #050508)
+    //   highway      2D highway canvas fill (highway-constants.js BG: #080810)
+    //   scroll       scrollbar thumb (v3.css: #334155)
+    //   scrollHover  scrollbar thumb on hover (v3.css: #475569)
+    //   chrome       <meta name="theme-color"> (browser / PWA title bar)
+    const SURFACES = ['player', 'highway', 'scroll', 'scrollHover', 'chrome'];
+    const META_THEME_DEFAULT = '#0f172a';
+
+    function surfacesOf(payload) {
+        const raw = (payload && payload.surfaces) || {};
+        const out = {};
+        for (const key of SURFACES) {
+            if (hexToRgb(raw[key])) out[key] = '#' + String(raw[key]).trim().replace(/^#/, '').toLowerCase();
+        }
+        return out;
+    }
+
+    function surfaceCss(sf) {
+        let css = '';
+        if (sf.player) css += 'html[data-fb-theme] #player { background: ' + sf.player + '; }\n';
+        const bars = ['#v3-main', '#v3-nav', '.v3-scroll'];
+        if (sf.scroll) {
+            css += bars.map((b) => 'html[data-fb-theme] ' + b + '::-webkit-scrollbar-thumb').join(',\n') +
+                ' { background: ' + sf.scroll + '; }\n';
+            css += bars.map((b) => 'html[data-fb-theme] ' + b).join(',\n') +
+                ' { scrollbar-color: ' + sf.scroll + ' transparent; }\n';
+        }
+        if (sf.scrollHover) {
+            css += bars.map((b) => 'html[data-fb-theme] ' + b + '::-webkit-scrollbar-thumb:hover').join(',\n') +
+                ' { background: ' + sf.scrollHover + '; }\n';
+        }
+        return css;
+    }
+
+    function setMetaThemeColor(hex) {
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', hex || META_THEME_DEFAULT);
+    }
 
     function hexToRgb(hex) {
         const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim());
@@ -96,7 +139,8 @@
         if (!colors) {
             if (styleEl) styleEl.remove();
             document.documentElement.removeAttribute('data-fb-theme');
-            _themeId = null; _themeCaps = null;
+            _themeId = null; _themeCaps = null; _highwayBg = null;
+            setMetaThemeColor(null);
             _emitThemeChanged();
             return;
         }
@@ -105,7 +149,10 @@
             styleEl.id = STYLE_ID;
             document.head.appendChild(styleEl);
         }
-        styleEl.textContent = cssFor(colors);
+        const sf = surfacesOf(payload);
+        styleEl.textContent = cssFor(colors) + surfaceCss(sf);
+        _highwayBg = sf.highway || null;
+        setMetaThemeColor(sf.chrome || null);
         document.documentElement.setAttribute('data-fb-theme', '1');
         // Track identity + declared device capabilities for the read API. A
         // theme MAY carry `capabilities` (e.g. {glow:false}) in its payload;
@@ -238,7 +285,12 @@
     // feedBack bus being (re)built by capabilities.js regardless of load order
     // (the bus constructor copies pre-existing keys onto itself).
     window.feedBack = window.feedBack || {};
-    window.feedBack.theme = { get, capabilities, prefersReducedMotion };
+    window.feedBack.theme = {
+        get, capabilities, prefersReducedMotion,
+        // The 2D highway reads this every frame (cheap: no DOM access).
+        // null = use its built-in background.
+        highwayBackground: () => _highwayBg,
+    };
 
     _injectDefaults();
     refresh();

@@ -342,6 +342,29 @@ def test_shop_catalog_and_purchase_flow(client, server):
     assert server.meta_db.get_xp() == 500
 
 
+def test_shop_force_unlock_needs_no_decibels(client, server):
+    # Zero balance: a plain buy is refused, a forced one unlocks for free.
+    assert client.post("/api/shop/buy", json={"item_id": "theme.test"}).status_code == 402
+    r = client.post("/api/shop/buy", json={"item_id": "theme.test", "force": True})
+    assert r.status_code == 200
+    assert r.json()["wallet"] == {"balance": 0, "lifetime_db": 0, "spent": 0}
+    assert server.meta_db.get_owned_items()["theme.test"]["cost_paid"] == 0
+    # Owned now: equippable, and a second unlock is a 409 like a double buy.
+    assert client.post("/api/shop/equip", json={"slot": "theme", "item_id": "theme.test"}).status_code == 200
+    assert client.post("/api/shop/buy", json={"item_id": "theme.test", "force": True}).status_code == 409
+
+
+def test_shop_force_unlock_leaves_an_earned_balance_alone(client, server):
+    server.meta_db.award_xp(500)
+    r = client.post("/api/shop/buy", json={"item_id": "theme.test", "force": True})
+    assert r.json()["wallet"] == {"balance": 500, "lifetime_db": 500, "spent": 0}
+
+
+def test_shop_force_must_be_literal_true(client, server):
+    # A truthy string is not a force request; it stays a normal (refused) buy.
+    assert client.post("/api/shop/buy", json={"item_id": "theme.test", "force": "yes"}).status_code == 402
+
+
 def test_shop_equip_requires_ownership(client, server):
     assert client.post("/api/shop/equip",
                        json={"slot": "theme", "item_id": "theme.test"}).status_code == 403

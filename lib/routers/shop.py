@@ -30,12 +30,16 @@ def api_shop():
 @router.post("/api/shop/buy")
 def api_shop_buy(data: dict):
     """Spend Decibels on a cosmetic. Atomic: balance check + spend + ownership
-    in one transaction. Decibels are earned by playing only — never purchasable."""
+    in one transaction. Decibels are earned by playing only — never purchasable.
+
+    ``"force": true`` unlocks the item without spending Decibels, whatever the
+    balance (the Shop's "Unlock" button). It is not offered through the
+    ``progression`` capability domain, so plugins cannot unlock items."""
     item_id = _clean_str(data.get("item_id"))
     item = appstate.get_progression_content()["shop"].get(item_id)
     if not item:
         return JSONResponse({"error": f"unknown item: {item_id!r}"}, status_code=400)
-    status, wallet = appstate.meta_db.buy_shop_item(item)
+    status, wallet = appstate.meta_db.buy_shop_item(item, force=data.get("force") is True)
     if status == "owned":
         return JSONResponse({"error": "already owned", "wallet": wallet}, status_code=409)
     if status == "insufficient":

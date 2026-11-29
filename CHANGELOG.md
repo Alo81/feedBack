@@ -12,6 +12,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   top bar is gone; RockStar no longer shows any support or donation links.
 
 ### Added
+- **OLED Night theme.** A new Shop theme with true black backgrounds for OLED
+  screens and vivid blue, red and gold accents. Themes can now also set the
+  player backdrop, the 2D highway background, the scrollbars and the browser
+  title-bar colour (`payload.surfaces` in `data/progression/shop.json`), which
+  no theme could reach before. The 3D highway keeps its own scene.
+- **Unlock Shop items without Decibels.** Items you cannot afford yet show an
+  **Unlock** button that adds them for free, after a confirmation; your
+  balance is untouched. `POST /api/shop/buy` takes `"force": true` for this.
+  It is not offered through the `progression` capability domain, so plugins
+  cannot unlock items.
 - **A settings file for the Windows launchers.** The RockStar tray shortcut
   and `scripts/run-local.ps1` now read `%USERPROFILE%\FeedBackData\rockstar.env`,
   one `KEY=value` per line, so a shortcut can use your own library folder,

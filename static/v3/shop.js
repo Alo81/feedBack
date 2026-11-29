@@ -63,6 +63,25 @@
         await refresh();
     }
 
+    // Unlock without spending Decibels, whatever the balance. Host-only: it
+    // goes straight to the endpoint, never through the progression capability
+    // domain, so no plugin can hand out items.
+    async function unlock(item) {
+        const ok = window.confirm('Unlock "' + item.name + '" without spending Decibels?\n\n' +
+            'Your balance stays as it is.');
+        if (!ok) return;
+        try {
+            const r = await fetch('/api/shop/buy', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ item_id: item.id, force: true }),
+            });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok) toast(data.error || ('HTTP ' + r.status));
+        } catch (e) { toast('offline'); }
+        if (window.v3Progression) window.v3Progression.refresh();
+        await refresh();
+    }
+
     async function equip(slot, itemId) {
         _previewing = null;
         const r = await _viaCapability('equip-item', { slot, item_id: itemId });
@@ -128,6 +147,11 @@
             actions = '<button type="button" data-shop-buy="' + esc(item.id) + '" ' + (affordable ? '' : 'disabled ') +
                 'class="bg-fb-primary hover:bg-fb-primaryHi disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-4 py-1.5 rounded-md transition-colors">' +
                 'Buy · ' + fmtDb(item.cost) + '</button>';
+            if (!affordable) {
+                actions = '<button type="button" data-shop-unlock="' + esc(item.id) + '" ' +
+                    'title="Unlock without spending Decibels" ' +
+                    'class="text-sm text-fb-textDim hover:text-fb-text px-2 py-1.5">Unlock</button>' + actions;
+            }
         }
         if (item.slot === 'theme') {
             actions = '<button type="button" data-shop-preview="' + esc(item.id) + '" ' +
@@ -175,6 +199,11 @@
 
         root.querySelectorAll('[data-shop-buy]').forEach((b) =>
             b.addEventListener('click', () => buy(b.getAttribute('data-shop-buy'))));
+        root.querySelectorAll('[data-shop-unlock]').forEach((b) =>
+            b.addEventListener('click', () => {
+                const item = (_data.items || []).find((i) => i.id === b.getAttribute('data-shop-unlock'));
+                if (item) unlock(item);
+            }));
         root.querySelectorAll('[data-shop-equip]').forEach((b) =>
             b.addEventListener('click', () => equip(b.getAttribute('data-slot'), b.getAttribute('data-shop-equip'))));
         root.querySelectorAll('[data-shop-unequip]').forEach((b) =>
