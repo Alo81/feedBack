@@ -5,7 +5,8 @@
 # (click the ^ arrow if Windows hides it) while the server runs:
 #   double-click or "Open RockStar"  opens the app in the browser
 #   "Open log"                       opens the server log
-#   "Quit"                           stops the server
+#   "Quit"                           stops the server and ends RockStar
+#   "Force quit"                     ends RockStar at once, if Quit cannot
 #
 # Needs the venv from scripts\run-local.ps1. Run once from the repo root:
 #   pwsh -File scripts\install-tray-shortcut.ps1

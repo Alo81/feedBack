@@ -14,10 +14,30 @@
 #
 # Override any folder or the port with an environment variable before you run
 # the script, for example:  $env:DLC_DIR = 'D:\Songs'
+# To keep your settings, put them in %USERPROFILE%\FeedBackData\rockstar.env,
+# one KEY=value per line (# starts a comment). The RockStar tray shortcut
+# reads the same file. A variable already set in the environment wins.
+# Set $env:ROCKSTAR_SETTINGS to use a different file.
 
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 $dataRoot = Join-Path $HOME 'FeedBackData'
+
+$settingsFile = if ($env:ROCKSTAR_SETTINGS) { $env:ROCKSTAR_SETTINGS } else { Join-Path $dataRoot 'rockstar.env' }
+if (Test-Path -LiteralPath $settingsFile) {
+    foreach ($line in Get-Content -LiteralPath $settingsFile -Encoding utf8) {
+        $line = $line.Trim()
+        if (-not $line -or $line.StartsWith('#') -or -not $line.Contains('=')) { continue }
+        $key, $value = $line.Split('=', 2)
+        $key = $key.Trim(); $value = $value.Trim()
+        if ($value.Length -ge 2 -and $value[0] -eq $value[-1] -and $value[0] -in @('"', "'")) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+        if ($key -and -not [Environment]::GetEnvironmentVariable($key)) {
+            [Environment]::SetEnvironmentVariable($key, $value)
+        }
+    }
+}
 
 if (-not $env:DLC_DIR)    { $env:DLC_DIR    = Join-Path $dataRoot 'library' }
 if (-not $env:CONFIG_DIR) { $env:CONFIG_DIR = Join-Path $dataRoot 'config' }
@@ -39,7 +59,8 @@ $env:PYTHONUTF8 = '1'
 New-Item -ItemType Directory -Force -Path $env:DLC_DIR, $env:CONFIG_DIR | Out-Null
 
 # Decode .wem audio with DLC Builder's ww2ogg + revorb (no vgmstream on this PC).
-$dlcBuilderTools = 'C:\Program Files\Rocksmith 2014 DLC Builder\Tools'
+$dlcBuilder = if ($env:DLC_BUILDER_DIR) { $env:DLC_BUILDER_DIR } else { 'C:\Program Files\Rocksmith 2014 DLC Builder' }
+$dlcBuilderTools = Join-Path $dlcBuilder 'Tools'
 if (Test-Path (Join-Path $dlcBuilderTools 'ww2ogg.exe')) { $env:PATH = "$dlcBuilderTools;$env:PATH" }
 
 $python = Join-Path $repo '.venv\Scripts\python.exe'

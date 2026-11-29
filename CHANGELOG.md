@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   top bar is gone; RockStar no longer shows any support or donation links.
 
 ### Added
+- **A settings file for the Windows launchers.** The RockStar tray shortcut
+  and `scripts/run-local.ps1` now read `%USERPROFILE%\FeedBackData\rockstar.env`,
+  one `KEY=value` per line, so a shortcut can use your own library folder,
+  online mode or port. A variable already set in the environment wins over the
+  file; `ROCKSTAR_SETTINGS` names a different file. Both launchers also find
+  DLC Builder's audio tools through `DLC_BUILDER_DIR` instead of only the
+  default install folder.
 - **VST panel on Home (desktop app).** A new panel under the hero shows the
   VST plugins of the desktop app's plugin catalog as pictures, in a row as
   tall as "Jump back in". The panel shows only the Neural DSP Archetype
@@ -551,6 +558,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   engine (`app.js`, `highway.js`, `playSong`, `showScreen`, the capability registry).
 
 ### Fixed
+- **Quitting the RockStar tray left the server running.** Quit waited for
+  every request still in flight (uvicorn has no limit by default) and, once
+  the icon was gone, Python's exit waited for every background job, such as
+  a song-preview backfill, so the process stayed alive with no icon. Quit now
+  gives running requests 10 seconds, then ends the process along with any
+  program it started (ffmpeg, a Demucs server). If the server still does not
+  stop, the icon stays and says so. A new **Force quit** menu item ends
+  RockStar at once.
 - **Romaji lyrics for Japanese Rocksmith songs.** Rocksmith packs of Japanese
   songs carry two vocals parts: romaji and Japanese script. The player now
   shows the romaji part; before, it picked the Japanese script. A song with
