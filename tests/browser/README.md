@@ -4,14 +4,24 @@ This directory contains Playwright browser tests for FeedBack keyboard shortcuts
 
 ## Prerequisites
 
-1. **FeedBack web server**: Tests need the server reachable at `http://localhost:8000`.
-   Playwright auto-starts it via `webServer.command` in `playwright.config.ts`, so manual
-   startup is optional. Start it manually if you want to debug the server, run tests
-   outside Playwright, or skip the per-run boot delay:
+1. **Docker**: the tests run against an isolated stack, `docker-compose.test.yml`
+   layered on `docker-compose.yml` as project `feedback-test`. It has its own port
+   (`http://localhost:8011`), its own config volume and an empty library
+   (`.test-library/`, gitignored), so the tests never touch a server you actually
+   use on port 8000. That matters: some tests buy Shop items and save settings.
+   Playwright starts the stack by itself (`webServer` in `playwright.config.ts`)
+   and reuses it if it is already running. The first build takes several minutes.
+   To manage it by hand:
    ```bash
-   LIBRARY_PATH=/path/to/your/library docker compose up -d
+   npm run test:stack:up     # build + start in the background
+   npm run test:stack:logs   # follow the server log
+   npm run test:stack:down   # stop it and delete its config volume
    ```
-   Playwright reuses an already-running server locally (`reuseExistingServer: true`).
+   `lib/`, `static/`, `plugins/`, `data/` and `server.py` are bind-mounted, so
+   frontend and content edits show up without a rebuild; restart the stack after a
+   backend change. Set `FEEDBACK_TEST_PORT` to use another port,
+   `FEEDBACK_TEST_LIBRARY` to mount a folder of songs, or `FEEDBACK_TEST_URL` to
+   test an already-running server instead (no stack is started).
 
 2. **Node.js installed**: Required for running Playwright tests
    ```bash

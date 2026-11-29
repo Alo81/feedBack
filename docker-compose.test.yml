@@ -1,0 +1,30 @@
+# Isolated stack for the Playwright browser tests (tests/browser/).
+#
+# Layered on docker-compose.yml, under its own project name, so it never
+# shares a port, a config volume or a library with anything you actually use:
+#
+#   docker compose -p feedback-test -f docker-compose.yml -f docker-compose.test.yml up --build
+#
+# `npm test` starts it for you (see playwright.config.ts), and the
+# test:stack:* npm scripts start, stop and tail it by hand. Some browser
+# tests buy Shop items, save settings and so on; here they only change the
+# throwaway `feedback-test_feedBack-config` volume, which
+# `npm run test:stack:down` deletes.
+#
+# Needs Docker Compose 2.24.4 or newer (for `!override`).
+name: feedback-test
+
+services:
+  web:
+    ports: !override
+      - "${FEEDBACK_TEST_PORT:-8011}:8000"
+    volumes:
+      # Replaces the base file's /dlc mount (volumes merge by container
+      # path): an empty, gitignored library unless you point it elsewhere.
+      - ${FEEDBACK_TEST_LIBRARY:-./.test-library}:/dlc
+      # The image bakes data/ in at build time; mount it so Shop/progression
+      # content edits are tested without a rebuild, like lib/ and static/.
+      - ./data:/app/data
+    environment:
+      # No outbound network calls from tests (see lib/netpolicy.py).
+      - FEEDBACK_OFFLINE=1

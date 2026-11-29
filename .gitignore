@@ -104,3 +104,6 @@ Thumbs.db
 *.swp
 .idea/
 plugins/support_creators
+
+# Library folder for the browser-test Docker stack (docker-compose.test.yml).
+.test-library/

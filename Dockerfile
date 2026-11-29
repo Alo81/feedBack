@@ -34,24 +34,32 @@ RUN cmake -S /tmp/vgmstream -B /tmp/vgmstream/build \
 # its unfixed HIGH CVEs). Alpine is used because it's tiny and the
 # download tools don't need any of Debian's TLS baggage.
 #
-# Source: BtbN/FFmpeg-Builds (GPL static build, 7.1 series).
-# BtbN publishes dated release tags (autobuild-YYYY-MM-DD-HH-MM) that
-# yield immutable URLs — the versioned tarballs never disappear, unlike
-# JVS rolling releases. Includes libvorbis (confirmed --enable-libvorbis
-# in the configure line), so Sloppak's .ogg output path is unaffected.
+# Source: BtbN/FFmpeg-Builds (GPL static build, 8.1 series).
+# BtbN publishes dated release tags (autobuild-YYYY-MM-DD-HH-MM) whose
+# URLs never change, but OLD RELEASES ARE PRUNED after a few months: the
+# 2026-07-03 7.1 build this used to pin was deleted (and the 7.1 series
+# dropped), which broke every build with a curl 404 (exit 22). When that
+# happens, bump as below. The SHA256 check keeps a pin from silently
+# changing. Includes libvorbis (--enable-libvorbis in the configure line),
+# so Sloppak's .ogg output path is unaffected.
+#
+# Decompress with the real `xz`, not BusyBox `tar -J`: BusyBox's built-in
+# xz decoder fails on the newer BtbN archives ("tar: corrupted data") even
+# though their checksum matches. `xz -t` first, because a failure on the
+# left of the pipe would otherwise go unnoticed in /bin/sh.
 #
 # To bump: pick a new autobuild-* tag from
 #   https://github.com/BtbN/FFmpeg-Builds/releases
-# download the two linux gpl-7.1 tarballs, re-run
-#   sha256sum ffmpeg-*-linux{64,arm64}-gpl-7.1.tar.xz
+# download the two linux gpl-8.1 tarballs, re-run
+#   sha256sum ffmpeg-*-linux{64,arm64}-gpl-8.1.tar.xz
 # and update FFMPEG_RELEASE + both SHA256 ARGs below.
 FROM alpine:3.20 AS ffmpeg-fetcher
 ARG TARGETARCH
-ARG FFMPEG_RELEASE=autobuild-2026-07-03-13-21
-ARG FFMPEG_BUILD_AMD64=ffmpeg-n7.1.5-1-g7d0e842004-linux64-gpl-7.1.tar.xz
-ARG FFMPEG_BUILD_ARM64=ffmpeg-n7.1.5-1-g7d0e842004-linuxarm64-gpl-7.1.tar.xz
-ARG FFMPEG_SHA256_AMD64=1390e1c320a1e38dae106d6d0b05a6f08eb8b30f732bc1aa0d45a4aa17f13795
-ARG FFMPEG_SHA256_ARM64=53b2e30df04d56932b7782234c9bc97abfe0bb242192ca50346474a41b100ab0
+ARG FFMPEG_RELEASE=autobuild-2026-11-28-13-45
+ARG FFMPEG_BUILD_AMD64=ffmpeg-n8.1.3-1004-g8524289d26-linux64-gpl-8.1.tar.xz
+ARG FFMPEG_BUILD_ARM64=ffmpeg-n8.1.3-1004-g8524289d26-linuxarm64-gpl-8.1.tar.xz
+ARG FFMPEG_SHA256_AMD64=5c97758c6de152d80615d47410c8d785f0a0e4f7b7bca8b994d71e471cd14666
+ARG FFMPEG_SHA256_ARM64=3a02c35b62cb257257b2cdf573d3d8da66859fa7fde35ca523cfbcc946bb24d9
 RUN apk add --no-cache curl xz \
     && arch="${TARGETARCH:-$(apk --print-arch)}" \
     && case "$arch" in \
@@ -62,7 +70,8 @@ RUN apk add --no-cache curl xz \
     && curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/${FFMPEG_RELEASE}/${FFMPEG_TARBALL}" -o /tmp/ffmpeg.tar.xz \
     && echo "${FFMPEG_SHA256}  /tmp/ffmpeg.tar.xz" | sha256sum -c - \
     && mkdir -p /tmp/ffmpeg-extract /out \
-    && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg-extract --strip-components=1 \
+    && xz -t /tmp/ffmpeg.tar.xz \
+    && xz -dc /tmp/ffmpeg.tar.xz | tar -x -C /tmp/ffmpeg-extract --strip-components=1 \
     && cp /tmp/ffmpeg-extract/bin/ffmpeg /tmp/ffmpeg-extract/bin/ffprobe /out/ \
     && cp /tmp/ffmpeg-extract/LICENSE.txt /out/LICENSE.txt \
     && rm -rf /tmp/ffmpeg-extract /tmp/ffmpeg.tar.xz
@@ -94,9 +103,9 @@ FROM python:3.12-slim
 # Re-declare the ffmpeg ARGs so their values are available to LABEL below.
 # ARG values don't cross stage boundaries in multi-stage builds; defaults
 # must be repeated here to take effect when no --build-arg is supplied.
-ARG FFMPEG_RELEASE=autobuild-2026-07-03-13-21
-ARG FFMPEG_BUILD_AMD64=ffmpeg-n7.1.5-1-g7d0e842004-linux64-gpl-7.1.tar.xz
-ARG FFMPEG_BUILD_ARM64=ffmpeg-n7.1.5-1-g7d0e842004-linuxarm64-gpl-7.1.tar.xz
+ARG FFMPEG_RELEASE=autobuild-2026-11-28-13-45
+ARG FFMPEG_BUILD_AMD64=ffmpeg-n8.1.3-1004-g8524289d26-linux64-gpl-8.1.tar.xz
+ARG FFMPEG_BUILD_ARM64=ffmpeg-n8.1.3-1004-g8524289d26-linuxarm64-gpl-8.1.tar.xz
 
 # Apply latest security updates to base packages (clears glibc deb13u3 and
 # similar). Done first so any subsequent installs resolve against the

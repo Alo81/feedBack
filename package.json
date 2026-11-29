@@ -9,7 +9,10 @@
     "test:debug": "playwright test --debug",
     "test:js": "node --test tests/js/*.test.js 'tests/plugins/*/js/*.test.js'",
     "install:playwright": "playwright install chromium",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test:stack:up": "docker compose -p feedback-test -f docker-compose.yml -f docker-compose.test.yml up -d --build",
+    "test:stack:down": "docker compose -p feedback-test -f docker-compose.yml -f docker-compose.test.yml down -v",
+    "test:stack:logs": "docker compose -p feedback-test -f docker-compose.yml -f docker-compose.test.yml logs -f"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",
